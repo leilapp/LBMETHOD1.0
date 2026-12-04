@@ -16,6 +16,7 @@ import { exercises } from './library/exercises'
 import { importExport } from './library/import-export'
 import { exerciseMedia, mediaContent } from './library/media'
 import { portalNotices, trainerNotices } from './notices/notices'
+import { portalFollowup, trainerFollowup } from './followup/followup'
 import { loadSession, requireCsrf, requireRole } from './session'
 import type { AppBindings } from './types'
 
@@ -46,11 +47,13 @@ api.route('/trainer/routines', routineAssignments)
 api.route('/trainer/calendar', calendarEvents)
 api.route('/trainer', trackingTrainer)
 api.route('/trainer', trainerNotices)
+api.route('/trainer', trainerFollowup)
 api.route('/trainer/exports', excelExports)
 api.route('/portal', portalProfile)
 api.route('/portal', portalTraining)
 api.route('/portal', trackingPortal)
 api.route('/portal', portalNotices)
+api.route('/portal', portalFollowup)
 
 // Lo que aún no se migra responde 501 con un mensaje claro (con la misma regla de sesión y rol que tendrá).
 api.all('*', requireRole(), (c) =>

@@ -23,6 +23,7 @@ import { clientsApi, isCurrent } from '../../api/clients'
 import { AssignModal } from '../clients/AssignModal'
 import '../clients/clients.css'
 import { RoutinePreview } from './RoutinePreview'
+import { CopyForClientModal } from './CopyForClientModal'
 import { routineKeys, sectionFor, type Section } from './routineQueries'
 import '../library/library.css'
 import './routines.css'
@@ -155,6 +156,12 @@ export function CreateRoutineModal({
     queryFn: () => routinesApi.list('template', 'active'),
     enabled: section === 'rutinas',
   })
+  // También se puede partir de una rutina que ya tienes (por ejemplo, la de otro cliente) y ajustarla.
+  const programs = useQuery({
+    queryKey: routineKeys.list('program', 'active'),
+    queryFn: () => routinesApi.list('program', 'active'),
+    enabled: section === 'rutinas',
+  })
   const [templateId, setTemplateId] = useState('')
 
   const create = useMutation({
@@ -184,20 +191,33 @@ export function CreateRoutineModal({
     <Modal title={forClient ? `Nueva rutina para ${forClient.firstName}` : section === 'rutinas' ? 'Nueva rutina' : 'Nueva plantilla'} onClose={onClose}>
       <form className="form" onSubmit={submit} noValidate>
         {create.error && !Object.keys(errors).length && <Alert kind="error">{create.error.message}</Alert>}
-        {section === 'rutinas' && (templates.data?.length ?? 0) > 0 && (
+        {section === 'rutinas' && (templates.data?.length ?? 0) + (programs.data?.length ?? 0) > 0 && (
           <div className="field">
             <label className="field__label" htmlFor="from-template">
               Punto de partida
             </label>
             <select id="from-template" className="input" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               <option value="">Desde cero</option>
-              {templates.data!.map((t) => (
-                <option key={t.id} value={t.id}>
-                  Plantilla: {t.name}
-                </option>
-              ))}
+              {(templates.data?.length ?? 0) > 0 && (
+                <optgroup label="Plantillas">
+                  {templates.data!.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Plantilla: {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {(programs.data?.length ?? 0) > 0 && (
+                <optgroup label="Copiar una rutina que ya tienes">
+                  {programs.data!.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Rutina: {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
-            <span className="field__hint">Con una plantilla se copia su contenido; después puedes cambiar todo.</span>
+            <span className="field__hint">Se copia su contenido en una rutina nueva; después puedes cambiar todo. La original no cambia.</span>
           </div>
         )}
         <TextField label="Nombre" required maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
@@ -237,6 +257,7 @@ function RoutineOverview({ routine, section }: { routine: RoutineDetail; section
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [pending, setPending] = useState<Pending>(null)
+  const [copyingForClient, setCopyingForClient] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const assignTo = Number(params.get('asignar')) || null
@@ -291,6 +312,11 @@ function RoutineOverview({ routine, section }: { routine: RoutineDetail; section
             {isTemplate && !archived && (
               <Button variant="secondary" onClick={() => setPending('use-template')}>
                 Usar plantilla
+              </Button>
+            )}
+            {!archived && routine.versions.length > 0 && (
+              <Button variant="secondary" onClick={() => setCopyingForClient(true)}>
+                Copiar para un cliente
               </Button>
             )}
             <Button variant="secondary" onClick={() => setPending('duplicate')}>
@@ -385,6 +411,7 @@ function RoutineOverview({ routine, section }: { routine: RoutineDetail; section
           onCancel={() => setPending(null)}
         />
       )}
+      {copyingForClient && <CopyForClientModal routineId={routine.id} routineName={routine.name} isTemplate={isTemplate} onClose={() => setCopyingForClient(false)} />}
       {(pending === 'duplicate' || pending === 'template' || pending === 'use-template') && (
         <CopyModal
           title={pending === 'duplicate' ? 'Duplicar' : pending === 'template' ? 'Guardar como plantilla' : 'Crear rutina desde esta plantilla'}

@@ -7,6 +7,10 @@ export interface TrainerPending {
   inactive: { clientId: number; name: string; lastTrainingDate: string | null; days: number; neverTrained: boolean }[]
   ending: { assignmentId: number; clientId: number; name: string; routineTitle: string; endDate: string; daysLeft: number }[]
   comments: { sessionId: number; clientId: number; name: string; dayName: string | null; routineTitle: string | null; completedAt: string; comment: string | null; exerciseComments: number }[]
+  /** Check-ins semanales sin revisar y membresías por vencer o vencidas (04/12/2026). Opcionales por compatibilidad. */
+  checkins?: { checkinId: number; clientId: number; name: string; weekStart: string; sleep: number; energy: number; painLevel: number; painNotes: string | null; weightKg: number | null; comment: string | null; updatedAt: string }[]
+  memberships?: { clientId: number; name: string; endDate: string; daysLeft: number }[]
+  membershipWarningDays?: number
 }
 
 /** Aviso de la entrenadora a un cliente (opcionalmente sobre un entrenamiento). */

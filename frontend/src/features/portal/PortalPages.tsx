@@ -1,4 +1,5 @@
 import { PortalMessagesCard } from '../notices/Notices'
+import { PortalCheckinCard } from '../followup/Followup'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { portalApi, type PortalAssignment } from '../../api/endpoints'
@@ -50,6 +51,7 @@ export function PortalHomePage() {
       <div className="grid-cards portal-home__cards">
         <PortalMessagesCard />
         <TrainingHomeCards />
+        <PortalCheckinCard />
         <CurrentProgramCard />
       </div>
     </>

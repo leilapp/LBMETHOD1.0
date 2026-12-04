@@ -1,0 +1,167 @@
+/* Check-in semanal y membresías (04/12/2026). */
+
+.checkin-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+.checkin-card--todo {
+  border-color: var(--lb-gold);
+  box-shadow: 0 0 0 1px var(--lb-gold);
+}
+
+/* Escala de botones del formulario */
+.checkin-scale {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.checkin-scale legend {
+  padding: 0;
+  margin-bottom: var(--lb-space-2);
+}
+.checkin-scale__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+}
+.checkin-scale__option {
+  min-height: var(--lb-touch, 44px);
+}
+
+/* Resumen de un check-in */
+.checkin-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lb-space-2) var(--lb-space-4);
+  margin: 0;
+}
+@media (min-width: 600px) {
+  .checkin-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.checkin-summary dt {
+  font-size: var(--lb-text-xs, 0.75rem);
+  color: var(--lb-text-muted);
+}
+.checkin-summary dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.checkin-summary__wide {
+  grid-column: 1 / -1;
+}
+.checkin-summary__wide dd {
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+.checkin-summary__diff {
+  font-weight: 400;
+  color: var(--lb-text-muted);
+}
+.checkin-level--1,
+.checkin-level--2 {
+  color: var(--lb-danger);
+}
+.checkin-level--3 {
+  color: var(--lb-warning);
+}
+.checkin-level--4,
+.checkin-level--5 {
+  color: var(--lb-success);
+}
+
+/* Lista de check-ins en la ficha */
+.checkin-list,
+.membership-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lb-space-3);
+}
+.checkin-item {
+  display: grid;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-3) var(--lb-space-4);
+  border: 1px solid var(--lb-border);
+  border-radius: var(--lb-radius);
+}
+.checkin-item--new {
+  border-color: var(--lb-gold);
+}
+.checkin-item__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+.checkin-item__week {
+  font-weight: 600;
+}
+
+/* Membresía */
+.membership-status {
+  display: block;
+  margin: 0;
+  padding: var(--lb-space-3) var(--lb-space-4);
+  border-radius: var(--lb-radius);
+  font-weight: 600;
+  background: var(--lb-surface-2);
+}
+.membership-status svg {
+  vertical-align: -3px;
+  margin-right: var(--lb-space-2);
+}
+.membership-status--active {
+  background: var(--lb-success-bg);
+  color: var(--lb-success);
+}
+.membership-status--expiring {
+  background: var(--lb-warning-bg);
+  color: var(--lb-warning);
+}
+.membership-status--expired {
+  background: var(--lb-danger-bg);
+  color: var(--lb-danger);
+}
+.membership-status__plan {
+  font-weight: 400;
+}
+.membership-form__row {
+  display: grid;
+  gap: var(--lb-space-3);
+}
+@media (min-width: 600px) {
+  .membership-form__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.membership-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lb-space-3);
+  padding: var(--lb-space-3) var(--lb-space-4);
+  border: 1px solid var(--lb-border);
+  border-radius: var(--lb-radius);
+}
+.membership-item__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.membership-item__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-2);
+  font-weight: 600;
+}
+.membership-item--cancelled .membership-item__title {
+  text-decoration: line-through;
+  color: var(--lb-text-muted);
+}
