@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, CalendarClock, MessageCircle, UserX } from 'lucide-react'
+import { BellRing, CalendarClock, ClipboardCheck, CreditCard, MessageCircle, UserX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { noticeKeys, noticesApi, type ClientMessage } from '../../api/notices'
+import { ENERGY_LABELS, PAIN_LABELS, SLEEP_LABELS, followupApi, followupKeys } from '../../api/followup'
 import { Alert, Button, ConfirmDialog, LoadingState, TextAreaField } from '../../components/ui'
 import { formatDate, formatDateTime, initials } from '../../lib/format'
 import './notices.css'
@@ -22,6 +23,13 @@ export function TrainerPendingCard() {
     mutationFn: ({ clientId, sessionId }: { clientId: number; sessionId: number }) => noticesApi.review(clientId, sessionId),
     onSuccess: () => qc.invalidateQueries({ queryKey: noticeKeys.pending }),
   })
+  const reviewCheckin = useMutation({
+    mutationFn: ({ clientId, checkinId }: { clientId: number; checkinId: number }) => followupApi.reviewCheckin(clientId, checkinId),
+    onSuccess: async (_, { clientId }) => {
+      await qc.invalidateQueries({ queryKey: noticeKeys.pending })
+      await qc.invalidateQueries({ queryKey: followupKeys.checkins(clientId) })
+    },
+  })
   if (pending.isPending)
     return (
       <section className="card">
@@ -30,7 +38,10 @@ export function TrainerPendingCard() {
     )
   if (pending.error) return null
   const { inactive, ending, comments, inactiveDays, endingDays } = pending.data
-  const total = inactive.length + ending.length + comments.length
+  const checkins = pending.data.checkins ?? []
+  const memberships = pending.data.memberships ?? []
+  const warningDays = pending.data.membershipWarningDays ?? 7
+  const total = inactive.length + ending.length + comments.length + checkins.length + memberships.length
 
   return (
     <section className="card pending" aria-labelledby="pendientes">
@@ -40,7 +51,7 @@ export function TrainerPendingCard() {
         </h2>
       </div>
       {total === 0 ? (
-        <p className="muted">Todo al día: nadie lleva {inactiveDays} días sin entrenar, ninguna rutina termina esta semana y no hay comentarios nuevos.</p>
+        <p className="muted">Todo al día: nadie lleva {inactiveDays} días sin entrenar, ninguna rutina ni membresía termina esta semana y no hay comentarios ni check-ins nuevos.</p>
       ) : (
         <div className="pending__groups">
           {comments.length > 0 && (
@@ -123,7 +134,70 @@ export function TrainerPendingCard() {
               </ul>
             </div>
           )}
+          {checkins.length > 0 && (
+            <div className="pending__group">
+              <h3 className="pending__title">
+                <ClipboardCheck size={18} aria-hidden="true" /> Check-ins nuevos
+              </h3>
+              <ul className="person-list">
+                {checkins.map((k) => (
+                  <li key={k.checkinId} className="person-row pending__row">
+                    <span className="avatar" aria-hidden="true">
+                      {initials(k.name)}
+                    </span>
+                    <span className="person-row__main">
+                      <Link to={`/entrenadora/clientes/${k.clientId}`}>{k.name}</Link>
+                      <span className="person-row__meta">
+                        Sueño: {SLEEP_LABELS[k.sleep - 1].toLowerCase()} · Energía: {ENERGY_LABELS[k.energy - 1].toLowerCase()} · Dolor: {PAIN_LABELS[k.painLevel].toLowerCase()}
+                        {k.weightKg !== null && ` · ${k.weightKg.toLocaleString('es-MX', { maximumFractionDigits: 2 })} kg`}
+                      </span>
+                      {k.painNotes && <span className="pending__quote">Dolor: «{k.painNotes}»</span>}
+                      {k.comment && <span className="pending__quote">«{k.comment}»</span>}
+                    </span>
+                    <button
+                      type="button"
+                      className="link-button pending__seen"
+                      disabled={reviewCheckin.isPending}
+                      onClick={() => reviewCheckin.mutate({ clientId: k.clientId, checkinId: k.checkinId })}
+                    >
+                      Visto
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {memberships.length > 0 && (
+            <div className="pending__group">
+              <h3 className="pending__title">
+                <CreditCard size={18} aria-hidden="true" /> Membresías por vencer o vencidas
+              </h3>
+              <ul className="person-list">
+                {memberships.map((m) => (
+                  <li key={m.clientId} className="person-row">
+                    <span className="avatar" aria-hidden="true">
+                      {initials(m.name)}
+                    </span>
+                    <span className="person-row__main">
+                      <Link to={`/entrenadora/clientes/${m.clientId}`}>{m.name}</Link>
+                      <span className={`person-row__meta${m.daysLeft < 0 ? ' pending__late' : ''}`}>
+                        {m.daysLeft < 0
+                          ? `Venció el ${formatDate(m.endDate)} (hace ${-m.daysLeft} ${m.daysLeft === -1 ? 'día' : 'días'})`
+                          : m.daysLeft === 0
+                            ? 'Vence hoy'
+                            : m.daysLeft === 1
+                              ? 'Vence mañana'
+                              : `Vence el ${formatDate(m.endDate)} (en ${m.daysLeft} días)`}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="field__hint">Salen {warningDays} días antes del vencimiento. Registra la renovación en la ficha del cliente.</p>
+            </div>
+          )}
           {review.error && <Alert kind="error">{review.error.message}</Alert>}
+          {reviewCheckin.error && <Alert kind="error">{reviewCheckin.error.message}</Alert>}
         </div>
       )}
     </section>

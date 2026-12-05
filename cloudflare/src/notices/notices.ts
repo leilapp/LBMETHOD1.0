@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { effective } from '../clients/assignments'
+import { followupPending } from '../followup/followup'
 import { addDays, localDate } from '../dates'
 import { notFound, nowIso, readJson, validation } from '../http'
 import { currentUser } from '../session'
@@ -105,7 +106,13 @@ trainerNotices.get('/pending', async (c) => {
     exerciseComments: r.exercise_comments,
   }))
 
-  return c.json({ inactiveDays: INACTIVE_DAYS, endingDays: ENDING_DAYS, inactive, ending, comments })
+  // Check-ins sin revisar y membresías por vencer (04/12/2026).
+  // Si la migración 0009 todavía no se aplica en la base, los demás pendientes se siguen mostrando.
+  const followup = await followupPending(c, trainer, today).catch((err) => {
+    console.error('Pendientes de check-in y membresías no disponibles', err)
+    return {}
+  })
+  return c.json({ inactiveDays: INACTIVE_DAYS, endingDays: ENDING_DAYS, inactive, ending, comments, ...followup })
 })
 
 /** Marca un entrenamiento como revisado: sus comentarios dejan de salir en pendientes. */
