@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { pbkdf2Sync, randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { after, before } from 'node:test'
 
 const PORT = 8800 + Math.floor(Math.random() * 100)
@@ -38,6 +39,12 @@ export const sqlFile = (file) => wrangler('d1', 'execute', 'lbmethod', '--local'
 /** Registra el arranque y el cierre del Worker para el archivo de pruebas que lo importa. */
 export function useServer() {
   before(async () => {
+    // wrangler dev no arranca sin las pantallas compiladas (assets.directory = public): en una copia recién clonada se compilan una vez.
+    const root = dirname(dirname(fileURLToPath(import.meta.url)))
+    if (!existsSync(join(root, 'public', 'index.html'))) {
+      console.log('Falta cloudflare/public: compilando las pantallas (npm run build) antes de las pruebas…')
+      execFileSync('node', [join(root, 'scripts', 'build-frontend.mjs')], { stdio: 'inherit' })
+    }
     wrangler('d1', 'migrations', 'apply', 'lbmethod', '--local')
     const now = new Date().toISOString()
     const file = join(state, 'seed.sql')

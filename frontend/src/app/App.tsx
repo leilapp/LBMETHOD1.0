@@ -1,22 +1,11 @@
-import { ClientDetailPage, ClientProfileFormPage } from '../features/clients/ClientPages'
-import { useState } from 'react'
+import { lazy, Suspense, useState, type ComponentType } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell, type NavItem } from '../layouts/AppShell'
 import { ChangePasswordPage, LoginPage } from '../features/auth/AuthPages'
-import { ClientsPage, TrainerDashboardPage, TrainerSettingsPage } from '../features/trainer/TrainerPages'
-import { PortalHomePage, PortalProfilePage } from '../features/portal/PortalPages'
-import { PortalRoutinePage, PortalSessionsPage, SessionPage } from '../features/portal/TrainingPages'
-import { LibraryPage } from '../features/library/LibraryPage'
-import { EditExercisePage, NewExercisePage } from '../features/library/ExerciseFormPage'
-import { ExerciseDetailPage } from '../features/library/ExerciseDetailPage'
-import { ImportExportPage } from '../features/library/ImportExportPage'
-import { RoutineListPage, RoutinePage } from '../features/routines/RoutinesPages'
-import { RoutineBuilderPage } from '../features/routines/RoutineBuilderPage'
-import { ClientTrackingPage, PortalProgressPage, TrackingOverviewPage, TrainerSessionPage } from '../features/tracking/TrackingPages'
-import { PortalCalendarPage, TrainerCalendarPage } from '../features/tracking/CalendarPages'
 import { RedirectHome, RequireRole } from './guards'
 import { createQueryClient } from './queryClient'
+import { LoadingState } from '../components/ui'
 import {
   Activity,
   CalendarDays,
@@ -29,6 +18,39 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
+
+/**
+ * Cada sección se descarga solo cuando se abre: quien entra como clienta no descarga las pantallas de la entrenadora,
+ * y al revés. Iniciar sesión y cambiar contraseña se cargan de inmediato.
+ * ComponentType<any>: cualquier pantalla, con sus propias propiedades.
+ */
+function page<M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) {
+  return lazy(async () => ({ default: (await load())[name] }))
+}
+const ClientDetailPage = page(() => import('../features/clients/ClientPages'), 'ClientDetailPage')
+const ClientProfileFormPage = page(() => import('../features/clients/ClientPages'), 'ClientProfileFormPage')
+const ClientsPage = page(() => import('../features/trainer/TrainerPages'), 'ClientsPage')
+const TrainerDashboardPage = page(() => import('../features/trainer/TrainerPages'), 'TrainerDashboardPage')
+const TrainerSettingsPage = page(() => import('../features/trainer/TrainerPages'), 'TrainerSettingsPage')
+const PortalHomePage = page(() => import('../features/portal/PortalPages'), 'PortalHomePage')
+const PortalProfilePage = page(() => import('../features/portal/PortalPages'), 'PortalProfilePage')
+const PortalRoutinePage = page(() => import('../features/portal/TrainingPages'), 'PortalRoutinePage')
+const PortalSessionsPage = page(() => import('../features/portal/TrainingPages'), 'PortalSessionsPage')
+const SessionPage = page(() => import('../features/portal/TrainingPages'), 'SessionPage')
+const LibraryPage = page(() => import('../features/library/LibraryPage'), 'LibraryPage')
+const EditExercisePage = page(() => import('../features/library/ExerciseFormPage'), 'EditExercisePage')
+const NewExercisePage = page(() => import('../features/library/ExerciseFormPage'), 'NewExercisePage')
+const ExerciseDetailPage = page(() => import('../features/library/ExerciseDetailPage'), 'ExerciseDetailPage')
+const ImportExportPage = page(() => import('../features/library/ImportExportPage'), 'ImportExportPage')
+const RoutineListPage = page(() => import('../features/routines/RoutinesPages'), 'RoutineListPage')
+const RoutinePage = page(() => import('../features/routines/RoutinesPages'), 'RoutinePage')
+const RoutineBuilderPage = page(() => import('../features/routines/RoutineBuilderPage'), 'RoutineBuilderPage')
+const ClientTrackingPage = page(() => import('../features/tracking/TrackingPages'), 'ClientTrackingPage')
+const PortalProgressPage = page(() => import('../features/tracking/TrackingPages'), 'PortalProgressPage')
+const TrackingOverviewPage = page(() => import('../features/tracking/TrackingPages'), 'TrackingOverviewPage')
+const TrainerSessionPage = page(() => import('../features/tracking/TrackingPages'), 'TrainerSessionPage')
+const PortalCalendarPage = page(() => import('../features/tracking/CalendarPages'), 'PortalCalendarPage')
+const TrainerCalendarPage = page(() => import('../features/tracking/CalendarPages'), 'TrainerCalendarPage')
 
 // «primary»: va en la barra inferior del teléfono (máximo 4); el resto queda en «Más».
 const trainerNav: NavItem[] = [
@@ -104,7 +126,9 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppRoutes />
+        <Suspense fallback={<LoadingState />}>
+          <AppRoutes />
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   )
