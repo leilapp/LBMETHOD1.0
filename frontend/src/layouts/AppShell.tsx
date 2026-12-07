@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Check, Ellipsis, LogOut, Monitor, Moon, Sun, X, type LucideIcon } from 'lucide-react'
-import { Button, Logo } from '../components/ui'
+import { Button, LoadingState, Logo } from '../components/ui'
 import { useSession, useSignOut } from '../app/session'
 import { DARK_PALETTES, setDarkPalette, setThemePreference, useDarkPalette, useThemePreference, type ThemePreference } from '../lib/theme'
 import { initials } from '../lib/format'
@@ -236,7 +236,9 @@ export function AppShell({
 
       <main className="shell__main" id="contenido">
         <FocusModeContext.Provider value={setFocus}>
-          <Outlet />
+          <Suspense fallback={<LoadingState />}>
+            <Outlet />
+          </Suspense>
         </FocusModeContext.Provider>
       </main>
 

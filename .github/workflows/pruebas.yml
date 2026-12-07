@@ -1,0 +1,67 @@
+# Pruebas automáticas: corren en cada Pull Request y al integrar en la rama principal.
+# Cloudflare sigue publicando por su cuenta (Workers Builds); esto solo revisa que nada se rompa antes de integrar.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [claude/project-thread-wllv8a, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pantallas:
+    name: Pantallas (frontend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Revisión de estilo
+        run: npm run lint
+      - name: Pruebas
+        run: npm test
+      - name: Compilación
+        run: npm run build
+
+  api:
+    name: API y base de datos (cloudflare)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            cloudflare/package-lock.json
+      - name: Instalar dependencias
+        run: |
+          npm ci --prefix frontend
+          npm ci --prefix cloudflare
+      - name: Revisión de tipos
+        working-directory: cloudflare
+        run: npm run typecheck
+      - name: Compilar pantallas (las necesita el Worker de prueba)
+        working-directory: cloudflare
+        run: npm run build
+      - name: Pruebas contra un Worker real con D1 local
+        working-directory: cloudflare
+        run: npm test
