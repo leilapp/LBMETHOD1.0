@@ -2,6 +2,7 @@
 //   npm test
 // Requiere haber ejecutado «npm run build» (pantallas en ./public).
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { describe, test } from 'node:test'
 import { BASE, OTHER, Session, sql, TRAINER, trainer, useServer } from './helpers.mjs'
 
@@ -169,6 +170,21 @@ describe('sitio único y cabeceras', () => {
     assert.equal(res.headers.get('content-type'), 'application/vnd.android.package-archive')
     assert.equal(res.headers.get('content-disposition'), 'attachment; filename="LB-METHOD.apk"')
     assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0, 2).toString('latin1'), 'PK', 'es un archivo ZIP/APK')
+  })
+
+  test('los avisos de versión nueva (pantallas y APK) se sirven sin caché y coinciden con la APK publicada', async () => {
+    const web = await fetch(`${BASE}/version.json`)
+    assert.equal(web.status, 200)
+    assert.equal(web.headers.get('cache-control'), 'no-store')
+    assert.equal(typeof (await web.json()).build, 'string')
+    const res = await fetch(`${BASE}/descargar/version.json`)
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+    const info = await res.json()
+    assert.ok(Number.isInteger(info.versionCode) && info.versionCode >= 5)
+    const apk = Buffer.from(await (await fetch(`${BASE}/descargar/lbmethod.apk`)).arrayBuffer())
+    assert.equal(info.bytes, apk.length)
+    assert.equal(info.sha256, createHash('sha256').update(apk).digest('hex'))
   })
 
   test('las rutas de la aplicación devuelven la página con CSP; /api nunca devuelve la página', async () => {

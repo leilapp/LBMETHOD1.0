@@ -6,6 +6,7 @@ import { useSession, useSignOut } from '../app/session'
 import { DARK_PALETTES, setDarkPalette, setThemePreference, useDarkPalette, useThemePreference, type ThemePreference } from '../lib/theme'
 import { initials } from '../lib/format'
 import { FocusModeContext } from './focusMode'
+import { AndroidAppVersion } from '../components/UpdateNotice'
 import './AppShell.css'
 
 export interface NavItem {
@@ -196,6 +197,7 @@ export function AppShell({
           )}
           <ThemeSwitch />
           <DarkPaletteSwitch />
+          <AndroidAppVersion />
           <Button variant="secondary" block onClick={handleSignOut}>
             <LogOut size={16} aria-hidden="true" />
             Cerrar sesión
@@ -226,6 +228,7 @@ export function AppShell({
             )}
             <ThemeSwitch />
             <DarkPaletteSwitch />
+            <AndroidAppVersion />
             <Button variant="secondary" block onClick={handleSignOut}>
               <LogOut size={16} aria-hidden="true" />
               Cerrar sesión

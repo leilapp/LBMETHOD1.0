@@ -31,6 +31,7 @@ import java.io.OutputStream;
  * - Solo navega dentro del dominio de la app; cualquier otro enlace (por ejemplo, un video de YouTube) se abre fuera.
  * - Permite elegir fotos y archivos para subirlos.
  * - Guarda en Descargas los PDF y Excel que genera la app (puente window.LBAndroid.saveFile).
+ * - Avisa cuando hay una versión nueva y, si la persona acepta, la descarga e instala (Updater).
  * No guarda contraseñas ni datos propios: la sesión es la misma cookie segura que usa el navegador.
  */
 public class MainActivity extends Activity {
@@ -46,11 +47,13 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private ValueCallback<Uri[]> pendingUpload;
     private String appHost;
+    private Updater updater;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         appHost = Uri.parse(AppConfig.URL).getHost();
+        updater = new Updater(this);
         String background = systemIsDark() ? DARK : LIGHT;
 
         root = new FrameLayout(this);
@@ -67,7 +70,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " LBMETHODAndroid/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " LBMETHODAndroid/" + Updater.installedVersionName(this));
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
@@ -78,6 +81,20 @@ public class MainActivity extends Activity {
         applyBars(!systemIsDark());
         if (state != null) web.restoreState(state);
         else web.loadUrl(AppConfig.URL);
+        if (getIntent() != null && Updater.ACTION_INSTALL_STATUS.equals(getIntent().getAction())) updater.onInstallStatus(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Respuesta del instalador de Android durante una actualización.
+        if (Updater.ACTION_INSTALL_STATUS.equals(intent.getAction())) updater.onInstallStatus(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updater.onResume(); // revisa si hay una versión nueva (como máximo cada 3 horas) y pregunta antes de instalar
     }
 
     private boolean systemIsDark() {
@@ -207,8 +224,33 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    /** Lo usa la página: saveFile (frontend/src/lib/saveFile.ts) y setTheme (frontend/src/lib/theme.ts). */
+    /**
+     * Lo usa la página: saveFile (frontend/src/lib/saveFile.ts), setTheme (frontend/src/lib/theme.ts) y la versión y
+     * «Buscar actualizaciones» (frontend/src/lib/updates.ts).
+     */
     private class Bridge {
+        @JavascriptInterface
+        public int appVersionCode() {
+            return Updater.installedVersionCode(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String appVersionName() {
+            return Updater.installedVersionName(MainActivity.this);
+        }
+
+        /** La persona tocó «Buscar actualizaciones» en «Tu cuenta». */
+        @JavascriptInterface
+        public void checkForUpdate() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (web.getUrl() == null || !isAppUrl(Uri.parse(web.getUrl()))) return;
+                    updater.check(true);
+                }
+            });
+        }
+
         /** La página avisa qué tema muestra («light» o «dark», incluso si la persona lo fijó en la app). */
         @JavascriptInterface
         public void setTheme(final String theme) {

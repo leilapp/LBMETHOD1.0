@@ -1,0 +1,1 @@
+Ahora la app te avisa cuando hay una versión nueva y se actualiza con tu permiso.
