@@ -102,6 +102,24 @@ describe('inicio de sesión', () => {
     expect(screen.getByLabelText(/Contraseña/)).toHaveValue('')
   })
 
+  it('el botón de ojo muestra y oculta la contraseña sin enviar el formulario', async () => {
+    const login = vi.fn(() => ({ status: 401 }))
+    mockApi({ 'GET /api/auth/me': () => ({ status: 401 }), 'POST /api/auth/login': login })
+    renderApp('/iniciar-sesion')
+    const user = userEvent.setup()
+    const field = await screen.findByLabelText(/Contraseña/)
+    await user.type(field, 'Secreta123')
+    expect(field).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: 'Mostrar contraseña' }))
+    expect(field).toHaveAttribute('type', 'text')
+    expect(field).toHaveValue('Secreta123')
+    const hide = screen.getByRole('button', { name: 'Ocultar contraseña' })
+    expect(hide).toHaveAttribute('aria-pressed', 'true')
+    await user.click(hide)
+    expect(field).toHaveAttribute('type', 'password')
+    expect(login).not.toHaveBeenCalled()
+  })
+
   it('con contraseña temporal obliga a cambiarla', async () => {
     mockApi({ 'GET /api/auth/me': () => ({ status: 200, body: { ...clientSession, mustChangePassword: true } }) })
     renderApp('/portal')
