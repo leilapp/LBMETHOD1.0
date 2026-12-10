@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, EllipsisVertical, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, EllipsisVertical, Eye, EyeOff, type LucideIcon } from 'lucide-react'
 import {
   useEffect,
   useState,
@@ -82,6 +82,65 @@ export function TextField({
         aria-describedby={describedBy}
         {...input}
       />
+      {hint && (
+        <span id={`${id}-hint`} className="field__hint">
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={`${id}-error`} className="field__error" role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Campo de contraseña con un botón de ojo para mostrarla u ocultarla.
+ * El botón no envía el formulario y anuncia su estado a lectores de pantalla (aria-pressed).
+ */
+export function PasswordField({
+  label,
+  hint,
+  error,
+  ...input
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; hint?: string; error?: string }) {
+  const id = useId()
+  const [visible, setVisible] = useState(false)
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
+  const Icon = visible ? EyeOff : Eye
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id}>
+        {label}
+        {input.required && <span aria-hidden="true"> *</span>}
+      </label>
+      <div className="password-input">
+        <input
+          id={id}
+          className="input"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...input}
+          type={visible ? 'text' : 'password'}
+        />
+        <button
+          type="button"
+          className="password-input__toggle"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          aria-pressed={visible}
+          aria-controls={id}
+          title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          disabled={input.disabled}
+        >
+          <Icon size={20} aria-hidden="true" />
+        </button>
+      </div>
       {hint && (
         <span id={`${id}-hint`} className="field__hint">
           {hint}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { authApi } from '../../api/endpoints'
-import { Alert, Button, LoadingState, Logo, TextField } from '../../components/ui'
+import { Alert, Button, LoadingState, Logo, PasswordField, TextField } from '../../components/ui'
 import { homeFor, sessionKey, useSession, useSignOut } from '../../app/session'
 import { installApp, useCanInstall } from '../../lib/install'
 import { passwordProblems } from '../../lib/validation'
@@ -61,9 +61,8 @@ export function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label="Contraseña"
-            type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -148,17 +147,15 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
     <form className="form" onSubmit={onSubmit} noValidate>
       {errors.form && <Alert kind="error">{errors.form}</Alert>}
       {success && <Alert kind="success">Tu contraseña se cambió correctamente.</Alert>}
-      <TextField
+      <PasswordField
         label="Contraseña actual"
-        type="password"
         autoComplete="current-password"
         value={current}
         onChange={(e) => setCurrent(e.target.value)}
         required
       />
-      <TextField
+      <PasswordField
         label="Nueva contraseña"
-        type="password"
         autoComplete="new-password"
         hint="Mínimo 10 caracteres, con mayúscula, minúscula y número."
         value={next}
@@ -166,9 +163,8 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
         error={errors.next}
         required
       />
-      <TextField
+      <PasswordField
         label="Confirmar nueva contraseña"
-        type="password"
         autoComplete="new-password"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
