@@ -1,7 +1,7 @@
 // LB METHOD: guarda las pantallas de la app (no los datos) para que abra aunque no haya señal en el gimnasio.
 // - Pantallas (navegación): primero internet; sin señal, la última versión guardada.
 // - /assets (archivos con huella en el nombre): se guardan una vez y se reutilizan.
-// - La API (/api) y las descargas nunca pasan por aquí: los datos siempre vienen del servidor con la sesión.
+// - La API (/api), las descargas y /version.json (aviso de versión nueva) nunca pasan por aquí: los datos siempre vienen del servidor con la sesión.
 const CACHE = 'lbmethod-app-v1'
 
 self.addEventListener('install', (event) => {
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/descargar/')) return
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/descargar/') || url.pathname === '/version.json') return
 
   if (req.mode === 'navigate') {
     event.respondWith(

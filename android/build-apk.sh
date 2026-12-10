@@ -3,7 +3,9 @@
 #   sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-21-jdk-headless
 # Uso:
 #   LB_KEYSTORE=/ruta/lbmethod.keystore LB_KEYSTORE_PASS=... android/build-apk.sh https://lbmethod1-0.<subdominio>.workers.dev
-# Resultado: frontend/public/descargar/lbmethod.apk (el Worker la sirve en /descargar/lbmethod.apk).
+# Resultado: frontend/public/descargar/lbmethod.apk (el Worker la sirve en /descargar/lbmethod.apk) y
+# frontend/public/descargar/version.json, que la app instalada revisa para ofrecer la actualización (android/novedades.txt
+# es el texto que verá la persona). Para una versión nueva, sube versionCode y versionName en AndroidManifest.xml.
 #
 # La llave de firma (keystore) NO va en Git. Guárdala: Android solo acepta actualizaciones firmadas con la misma llave.
 # Si no existe, este script crea una nueva en la ruta de LB_KEYSTORE.
@@ -50,4 +52,12 @@ fi
 apksigner sign --ks "$LB_KEYSTORE" --ks-pass "env:LB_KEYSTORE_PASS" --ks-key-alias lbmethod \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$OUT" "$WORK/alineada.apk"
 apksigner verify "$OUT"
+
+# Aviso de actualización para las apps ya instaladas (Updater.java lo lee; comprueba la huella antes de instalar).
+VERSION_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$HERE/AndroidManifest.xml")"
+VERSION_NAME="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$HERE/AndroidManifest.xml")"
+NOTES="$(cat "$HERE/novedades.txt" 2>/dev/null || true)"
+python3 -c 'import json,sys; print(json.dumps({"versionCode": int(sys.argv[1]), "versionName": sys.argv[2], "notas": sys.argv[3].strip(), "sha256": sys.argv[4], "bytes": int(sys.argv[5])}, ensure_ascii=False, indent=2))' \
+  "$VERSION_CODE" "$VERSION_NAME" "$NOTES" "$(sha256sum "$OUT" | cut -d' ' -f1)" "$(wc -c < "$OUT")" > "$(dirname "$OUT")/version.json"
+echo "Versión publicada: $VERSION_NAME (versionCode $VERSION_CODE)"
 echo "APK lista: $OUT ($(wc -c < "$OUT") bytes) → abre $URL"

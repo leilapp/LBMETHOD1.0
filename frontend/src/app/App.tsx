@@ -17,6 +17,7 @@ import { ClientTrackingPage, PortalProgressPage, TrackingOverviewPage, TrainerSe
 import { PortalCalendarPage, TrainerCalendarPage } from '../features/tracking/CalendarPages'
 import { RedirectHome, RequireRole } from './guards'
 import { createQueryClient } from './queryClient'
+import { UpdateNotice } from '../components/UpdateNotice'
 import {
   Activity,
   CalendarDays,
@@ -106,6 +107,7 @@ export default function App() {
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>
+      <UpdateNotice />
     </QueryClientProvider>
   )
 }
